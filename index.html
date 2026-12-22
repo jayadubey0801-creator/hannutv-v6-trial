@@ -3709,14 +3709,15 @@ function openAndroidApkWebsite() {
 }
 
 // ==================== JIO / AIRTEL / VI FULL ISP BYPASS ENGINE (v10.4) ====================
-const CF_CUSTOM_BASE = "https://hannutv.cc.cd";
+const CF_CUSTOM_BASE = "";
 const CF_MEDIA_BASE = "https://hannutv-ios.pages.dev";
 
 function isOwnEdgeOrigin() {
   try {
     if (location.protocol !== "https:") return false;
     const h = (location.hostname || "").toLowerCase();
-    if (!h || h === "localhost" || h.endsWith(".github.io") || h.endsWith(".blogspot.com")) return false;
+    // Static GitHub Pages hosts (including hannutv.cc.cd) behave identically to github.io (no /api/* on origin)
+    if (!h || h === "localhost" || h === "hannutv.cc.cd" || h === "www.hannutv.cc.cd" || h.endsWith(".github.io") || h.endsWith(".blogspot.com")) return false;
     if (/hannutv-iosn\.vercel\.app/i.test(h)) return false;
     return true;
   } catch { return false; }
@@ -3725,21 +3726,20 @@ function isOwnEdgeOrigin() {
 function getCfMediaBase() {
   const custom = (localStorage.getItem("htv_vercel_url") || "").trim().replace(/\/+$/, "");
   if (custom && /^https?:\/\//i.test(custom) && !/hannutv-iosn\.vercel\.app/i.test(custom)) return custom;
-  // Priority 1: User's OWN custom domain (e.g. https://hannutv.cc.cd) — NEVER blocked by Jio or Airtel!
+  const fb = (liveConfig && liveConfig.vercelProxyUrl ? liveConfig.vercelProxyUrl : "").trim().replace(/\/+$/, "");
+  if (fb && /^https?:\/\//i.test(fb) && !/hannutv-iosn\.vercel\.app/i.test(fb) && !/\.github\.io/i.test(fb)) return fb;
   if (isOwnEdgeOrigin()) return location.origin.replace(/\/+$/, "");
-  return CF_CUSTOM_BASE;
+  return CF_CUSTOM_BASE || CF_MEDIA_BASE;
 }
 
 function getVercelBase() {
   const isDeadVercel = (u) => /hannutv-iosn\.vercel\.app/i.test(u);
   const custom = (localStorage.getItem("htv_vercel_url") || "").trim().replace(/\/+$/, "");
   if (custom && /^https?:\/\//i.test(custom) && !isDeadVercel(custom)) return custom;
-  // Priority 1: Always prefer current HTTPS edge origin (hannutv.cc.cd / vercel.app / pages.dev) so Jio & Airtel never hit blocked *.pages.dev!
-  if (isOwnEdgeOrigin()) return location.origin.replace(/\/+$/, "");
   const fb = (liveConfig.vercelProxyUrl || "").trim().replace(/\/+$/, "");
-  if (fb && /^https?:\/\//i.test(fb) && !isDeadVercel(fb) && !/\.github\.io/i.test(fb) && !/\.pages\.dev/i.test(fb)) return fb;
-  if (window.__vercelApiOk) return location.origin.replace(/\/+$/, "");
-  return CF_CUSTOM_BASE;
+  if (fb && /^https?:\/\//i.test(fb) && !isDeadVercel(fb) && !/\.github\.io/i.test(fb)) return fb;
+  if (isOwnEdgeOrigin()) return location.origin.replace(/\/+$/, "");
+  return CF_CUSTOM_BASE || CF_MEDIA_BASE;
 }
 
 function updateVercelUi() {
@@ -4458,9 +4458,7 @@ function __isSameCfAccount(baseA, baseB) {
   const norm = u => String(u || "").toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
   const a = norm(baseA), b = norm(baseB);
   if (!a || !b) return false;
-  if (a === b) return true;
-  const pair = new Set(["hannutv.cc.cd", "hannutv-ios.pages.dev"]);
-  return pair.has(a) && pair.has(b);
+  return a === b;
 }
 
 function __getTmdbCandidates(path) {
@@ -4472,6 +4470,7 @@ function __getTmdbCandidates(path) {
     const clean = String(base || "").trim().replace(/\/+$/, "");
     if (!clean || !/^https?:\/\//i.test(clean)) return;
     if (/\.github\.io/i.test(clean) || /hannutv-iosn\.vercel\.app/i.test(clean)) return;
+    if (/^https?:\/\/(www\.)?hannutv\.cc\.cd$/i.test(clean)) return;
     const deadUntil = __tmdbDeadHosts.get(clean) || 0;
     if (deadUntil > now) return;
     if (seenBases.some(prev => __isSameCfAccount(prev, clean))) return;
@@ -4484,57 +4483,69 @@ function __getTmdbCandidates(path) {
     });
   };
 
-  const custom = (localStorage.getItem("htv_vercel_url") || "").trim().replace(/\/+$/, "");
-  if (custom) addProxy(custom, false);
-  const fb = (liveConfig && liveConfig.vercelProxyUrl ? liveConfig.vercelProxyUrl : "").trim().replace(/\/+$/, "");
-  if (fb) addProxy(fb, false);
-
-  if (!window.__htvOriginTmdbDead && isOwnEdgeOrigin()) {
-    addProxy(location.origin.replace(/\/+$/, ""), true);
-  }
-  addProxy(CF_CUSTOM_BASE, false);
-
+  // 1. Direct TMDB (0 Cloudflare quota, fastest on GitHub Pages / Jio / Airtel / Wi-Fi!)
   out.push({
     url: TMDB_API + path,
     base: "direct",
     headers: { Authorization: "Bearer " + TMDB_TOKEN, Accept: "application/json" },
     isOrigin: false
   });
+
+  // 2. Firebase / Custom Admin proxy (races in parallel if configured!)
+  const custom = (localStorage.getItem("htv_vercel_url") || "").trim().replace(/\/+$/, "");
+  if (custom) addProxy(custom, false);
+  const fb = (liveConfig && liveConfig.vercelProxyUrl ? liveConfig.vercelProxyUrl : "").trim().replace(/\/+$/, "");
+  if (fb) addProxy(fb, false);
+
+  // 3. Own edge origin (only if hosted on CF Pages / Vercel, NEVER GitHub Pages hannutv.cc.cd)
+  if (!window.__htvOriginTmdbDead && isOwnEdgeOrigin()) {
+    addProxy(location.origin.replace(/\/+$/, ""), true);
+  }
+  // 4. Backup Cloudflare Pages proxy (auto-skipped for 3 min if quota-limited)
+  addProxy(CF_CUSTOM_BASE, false);
+  addProxy(CF_MEDIA_BASE, false);
   return out;
 }
 
-async function __tryTmdbSequential(candidates, timeoutMs) {
-  let lastErr = new Error("All TMDB routes failed");
-  for (const c of candidates) {
-    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-    const tid = setTimeout(() => { try { ctrl && ctrl.abort(); } catch {} }, timeoutMs);
-    try {
-      const r = await fetch(c.url, {
+function __raceTmdbEndpoints(candidates, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    if (!candidates.length) { reject(new Error("No TMDB endpoints")); return; }
+    let settled = false;
+    let remaining = candidates.length;
+    const ctrls = [];
+
+    candidates.forEach(c => {
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      ctrls.push(ctrl);
+      const tid = setTimeout(() => { try { ctrl && ctrl.abort(); } catch {} }, timeoutMs);
+
+      fetch(c.url, {
         headers: c.headers,
         cache: "default",
         signal: ctrl ? ctrl.signal : undefined
-      });
-      clearTimeout(tid);
-      if (!r.ok) {
-        if (c.base !== "direct" && (r.status === 404 || r.status === 405 || r.status === 429 || r.status === 503)) {
-          __tmdbDeadHosts.set(c.base, Date.now() + 120000);
-          if (c.isOrigin && (r.status === 404 || r.status === 405)) window.__htvOriginTmdbDead = true;
+      }).then(async r => {
+        clearTimeout(tid);
+        if (!r.ok) {
+          if (c.base !== "direct" && (r.status === 404 || r.status === 405 || r.status === 429 || r.status === 503)) {
+            __tmdbDeadHosts.set(c.base, Date.now() + 180000);
+            if (c.isOrigin && (r.status === 404 || r.status === 405)) window.__htvOriginTmdbDead = true;
+          }
+          throw new Error("HTTP " + r.status);
         }
-        lastErr = new Error("HTTP " + r.status);
-        continue;
-      }
-      const json = await r.json();
-      if (!json || typeof json !== "object" || json.error) {
-        lastErr = new Error("Bad TMDB payload");
-        continue;
-      }
-      return json;
-    } catch (e) {
-      clearTimeout(tid);
-      lastErr = e;
-    }
-  }
-  throw lastErr;
+        const json = await r.json();
+        if (!json || typeof json !== "object" || json.error) throw new Error("Bad TMDB payload");
+        if (!settled) {
+          settled = true;
+          ctrls.forEach(x => { if (x && x !== ctrl) { try { x.abort(); } catch {} } });
+          resolve(json);
+        }
+      }).catch(() => {
+        clearTimeout(tid);
+        remaining--;
+        if (!settled && remaining <= 0) reject(new Error("All TMDB routes failed"));
+      });
+    });
+  });
 }
 
 async function tmdbGet(path) {
@@ -4565,10 +4576,10 @@ async function tmdbGet(path) {
   const task = (async () => {
     let data = null;
     try {
-      data = await __tryTmdbSequential(__getTmdbCandidates(path), 4500);
+      data = await __raceTmdbEndpoints(__getTmdbCandidates(path), 5500);
     } catch {
-      await new Promise(r => setTimeout(r, 300));
-      data = await __tryTmdbSequential(__getTmdbCandidates(path), 6500);
+      await new Promise(r => setTimeout(r, 350));
+      data = await __raceTmdbEndpoints(__getTmdbCandidates(path), 7500);
     }
     const entry = { ts: Date.now(), data };
     __tmdbMemCache.set(path, entry);
@@ -4916,7 +4927,10 @@ async function syncFirebaseAll() {
         if (!liveConfig.iptvM3uUrl || !liveConfig.iptvM3uUrl.startsWith("http")) liveConfig.iptvM3uUrl = DEFAULT_CONFIG.iptvM3uUrl;
         applySupportLinks();
         updateVercelUi();
-        if (!prevVercel && getVercelBase()) initHome();
+        const curVercel = getVercelBase();
+        if (!document.getElementById("htvGhMirrorWrap") && ((curVercel && curVercel !== prevVercel) || (!heroList.length && document.getElementById("heroTitle")?.textContent === "Unable to load catalog"))) {
+          initHome();
+        }
 
         // Live iOS & Server Control Sync (/config/iosControl)
         if (c.iosControl && typeof c.iosControl === "object") {
@@ -6478,6 +6492,59 @@ function switchTab(name) {
 }
 
 // ==================== HOME DATA & HERO ====================
+const GITHUB_FALLBACK_URL = "https://jayadubey0801-creator.github.io/hannutv-v6-trial/";
+
+function isAlreadyOnGithubMirror() {
+  try {
+    const h = (location.hostname || "").toLowerCase();
+    const p = (location.pathname || "").toLowerCase();
+    return h.endsWith(".github.io") && p.includes("hannutv-v6-trial");
+  } catch { return false; }
+}
+
+function openGithubMirrorInPage(directRedirect) {
+  if (isAlreadyOnGithubMirror()) {
+    document.getElementById("heroTitle").textContent = "Reconnecting...";
+    initHome();
+    return;
+  }
+  if (directRedirect) {
+    location.replace(GITHUB_FALLBACK_URL);
+    return;
+  }
+  let wrap = document.getElementById("htvGhMirrorWrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "htvGhMirrorWrap";
+    wrap.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;z-index:9990;background:#0A0810;display:flex;flex-direction:column;";
+    wrap.innerHTML = `
+      <div id="htvGhMirrorLoader" style="position:absolute;inset:0;z-index:2;background:#0A0810;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-family:inherit;">
+        <div class="spinner"></div>
+        <div style="font-size:14px;font-weight:800;">Connecting Fast GitHub Server...</div>
+        <div style="font-size:12px;color:#9891AB;">Isi page me HANNUTV load ho raha hai</div>
+      </div>
+      <iframe id="htvGhMirrorFrame"
+        src="${GITHUB_FALLBACK_URL}"
+        style="width:100%;height:100%;border:0;display:block;background:#0A0810;position:relative;z-index:1;"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen *; gyroscope; picture-in-picture; web-share"
+        allowfullscreen webkitallowfullscreen mozallowfullscreen>
+      </iframe>
+    `;
+    document.body.appendChild(wrap);
+    const ifr = wrap.querySelector("#htvGhMirrorFrame");
+    const ldr = wrap.querySelector("#htvGhMirrorLoader");
+    if (ifr) {
+      ifr.onload = () => { if (ldr) ldr.style.display = "none"; };
+    }
+    setTimeout(() => { if (ldr) ldr.style.display = "none"; }, 3000);
+  } else {
+    wrap.style.display = "flex";
+  }
+  try {
+    document.body.style.overflow = "hidden";
+  } catch {}
+}
+
 function __applyHomeHeroList(list) {
   if (!list || !list.length) return;
   heroList = list;
@@ -6578,11 +6645,19 @@ async function initHome() {
     try { localStorage.setItem("htv_home_cache_v2", JSON.stringify(freshPack)); } catch {}
   } else if (!hasCachedHero && !heroLoaded) {
     document.getElementById("heroTitle").textContent = "Unable to load catalog";
-    document.getElementById("heroDesc").textContent = "Please check your internet connection and refresh.";
-    document.getElementById("heroWatchBtn").onclick = () => {
-      document.getElementById("heroTitle").textContent = "Reconnecting...";
-      initHome();
-    };
+    document.getElementById("heroDesc").textContent = "Load nahi hua — Refresh par click karein, isi page me automatic fast GitHub server connect ho jayega.";
+    const wb = document.getElementById("heroWatchBtn");
+    const db = document.getElementById("heroDetailBtn");
+    const lb = document.getElementById("heroListBtn");
+    if (wb) {
+      wb.innerHTML = "&#8635; Refresh &amp; Connect";
+      wb.onclick = () => openGithubMirrorInPage(false);
+    }
+    if (db) {
+      db.textContent = "Direct Open";
+      db.onclick = () => openGithubMirrorInPage(true);
+    }
+    if (lb) lb.style.display = "none";
   }
 }
 
@@ -6599,11 +6674,22 @@ function showHeroSlide(idx) {
     ${it.year ? `<span class="badge">${esc(it.year)}</span>` : ""}
     <span class="badge green">HANNUPLAY · 0-Ad Direct</span>
   `;
-  document.getElementById("heroWatchBtn").onclick = () => runWithAdGate(true, it.title, () => openTmdbPlayer(it, 1, 1), { item: it, season: 1, episode: 1 });
-  document.getElementById("heroDetailBtn").onclick = () => openTitleDetail(it);
+  const wb = document.getElementById("heroWatchBtn");
+  if (wb) {
+    wb.innerHTML = "&#9654; Watch Now";
+    wb.onclick = () => runWithAdGate(true, it.title, () => openTmdbPlayer(it, 1, 1), { item: it, season: 1, episode: 1 });
+  }
+  const db = document.getElementById("heroDetailBtn");
+  if (db) {
+    db.textContent = "Details";
+    db.onclick = () => openTitleDetail(it);
+  }
   const inL = isInWatchlist(it.tmdbId, it.mediaType);
   const lb = document.getElementById("heroListBtn");
-  lb.textContent = inL ? "✓" : "+";
+  if (lb) {
+    lb.style.display = "";
+    lb.textContent = inL ? "✓" : "+";
+  }
   lb.onclick = () => { toggleWatchlist(it); showHeroSlide(heroIdx); };
 
   const dots = document.getElementById("heroDots");
@@ -11376,7 +11462,7 @@ function closeInstallModal() { document.getElementById("installModal").classList
   }
   // Register Zero-HTML-Cache Service Worker + Periodic Background Sync for Lock-Screen Notifications
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    navigator.serviceWorker.register("./sw.js?v=1150ios", { updateViaCache: "none" }).then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=1160ios", { updateViaCache: "none" }).then(reg => {
       swReg = reg;
       reg.update().catch(() => {});
       if (reg.periodicSync && "Notification" in window && Notification.permission === "granted") {
