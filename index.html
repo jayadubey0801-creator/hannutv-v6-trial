@@ -27,7 +27,7 @@
 <link rel="dns-prefetch" href="//vidfast.pro" />
 <link rel="dns-prefetch" href="//player.vidplus.to" />
 <link rel="dns-prefetch" href="//www.nontongo.win" />
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js" defer></script>
+<!-- v11.7 Pro Max 3G: hls.js loads lazily on-demand ONLY for non-iOS browsers that need it (saves 350KB on boot!) -->
 <style>
  :root {
  --bg: #0A0810;
@@ -2840,6 +2840,51 @@
  }
  .ail-movie-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+ /* ==================== v11.7 PRO MAX 3G SPEED + VIDBOLT BLACK-SCREEN RESCUE ==================== */
+ button, a, .poster-card, .cw-card, .ott-tile, .srv-pill, .chip, .act-pill, .lang-chip, .ail-play-chip {
+ touch-action: manipulation;
+ }
+ .player-stage {
+ background-color: #000;
+ background-size: cover;
+ background-position: center;
+ }
+ .player-stage iframe {
+ transform: translateZ(0);
+ -webkit-transform: translateZ(0);
+ will-change: transform;
+ }
+ .hp-black-rescue {
+ position: absolute;
+ left: 8px; right: 8px; bottom: 8px;
+ z-index: 42;
+ display: none;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+ padding: 7px 10px;
+ border-radius: 12px;
+ background: rgba(14, 11, 24, 0.94);
+ border: 1px solid rgba(255, 45, 85, 0.58);
+ box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78);
+ font-size: 11px;
+ font-weight: 800;
+ color: #fff;
+ }
+ .hp-black-rescue.show { display: flex; }
+ .hp-rescue-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+ .hp-rescue-btn {
+ padding: 5px 9px;
+ border-radius: 8px;
+ font-size: 10.5px;
+ font-weight: 900;
+ color: #fff;
+ background: rgba(255, 255, 255, 0.14);
+ border: 1px solid rgba(255, 255, 255, 0.22);
+ white-space: nowrap;
+ }
+ .hp-rescue-btn.fast { background: linear-gradient(90deg, var(--accent), #7C3AED); border-color: rgba(255,255,255,0.3); }
+
 </style>
 </head>
 <body>
@@ -3408,7 +3453,16 @@
  </div>
  <div class="hp-menu" id="hpMenu" onclick="event.stopPropagation()"></div>
  </div>
- <div class="player-loader" id="playerLoader">
+ <div class="hp-black-rescue" id="hpBlackRescueBar" onclick="event.stopPropagation()">
+ <span id="hpBlackRescueTxt" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">VidBolt slow / black screen?</span>
+ <div class="hp-rescue-btns">
+ <button class="hp-rescue-btn" onclick="retryCurrentVidBoltClean()">&#8635; Retry</button>
+ <button class="hp-rescue-btn fast" onclick="rescueSwitchServerPreservingLang('vidrift')">&#9889; VidRift</button>
+ <button class="hp-rescue-btn" onclick="rescueSwitchServerPreservingLang('bingeapi')">BingeAPI</button>
+ <button class="hp-rescue-btn" style="padding:5px 7px;color:var(--muted);" onclick="hideBlackScreenRescueBar()">&times;</button>
+ </div>
+ </div>
+  <div class="player-loader" id="playerLoader">
  <div class="spinner"></div>
  <div style="font-size:12.5px;font-weight:700;color:#fff;" id="playerLoaderTxt">Loading HD Stream...</div>
  </div>
@@ -3473,7 +3527,7 @@
  </button>
  <button class="act-pill ai-lang-pill" id="plAiLangBtn" onclick="openAiLanguageHub('lang')">
  <span class="ai-lang-ico" aria-hidden="true">&#127760;</span>
- <span id="plAiLangTxt">Language AI</span>
+ <span id="plAiLangTxt">Choose Language</span>
  </button>
  <button class="act-pill dl" id="plDownloadBtn" onclick="openDownloadFlow()">Download</button>
  <button class="act-pill primary" id="plCastBtn" onclick="castCurrentToTv()">Cast TV</button>
@@ -3697,7 +3751,7 @@
  <button class="cs-social-btn" id="csAiLangShortcut" style="background:linear-gradient(135deg,rgba(14,165,233,0.24),rgba(124,58,237,0.24));border-color:rgba(56,189,248,0.55);" onclick="closeContactSupportModal();openAiLanguageHub('servers')">
  <div class="cs-social-ico" style="background:linear-gradient(145deg,#0EA5E9,#7C3AED);font-size:20px;">&#127760;</div>
  <div style="flex:1;min-width:0;">
- <b style="display:block;font-size:14.5px;font-weight:900;">Language AI &amp; Server Test</b>
+ <b style="display:block;font-size:14.5px;font-weight:900;">Choose Language &amp; Server Test</b>
  <small style="display:block;font-size:11.5px;color:#bae6fd;margin-top:2px;">Genuine per-server languages &middot; VidBolt &amp; VidRift Top</small>
  </div>
  <span style="font-size:17px;font-weight:900;opacity:0.9;">&#8594;</span>
@@ -3713,7 +3767,7 @@
  <div style="display:flex;align-items:center;gap:10px;min-width:0;">
  <div class="ai-lang-ico" style="width:40px;height:40px;font-size:19px;">&#127760;</div>
  <div style="min-width:0;">
- <h3 style="font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ailHeadTitle">AI Language &amp; Server Hub</h3>
+ <h3 style="font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ailHeadTitle">Choose Language</h3>
  <div style="font-size:11px;color:var(--green);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ailHeadSub">Fast on-demand scan · 0% background lag</div>
  </div>
  </div>
@@ -4043,6 +4097,75 @@ function hpAppendDubParamsToUrl(urlStr, resumeSec) {
  return urlStr;
  }
 }
+// ==================== v11.7 PRO MAX 3G NETWORK ACCELERATOR & LAZY HLS ENGINE ====================
+function isSlow3gNetwork() {
+ try {
+ const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+ if (!c) return false;
+ if (c.saveData) return true;
+ const et = String(c.effectiveType || "").toLowerCase();
+ if (et === "slow-2g" || et === "2g" || et === "3g") return true;
+ if (typeof c.downlink === "number" && c.downlink > 0 && c.downlink < 2.2) return true;
+ } catch {}
+ return false;
+}
+
+const __htvPreconnectedOrigins = new Set();
+function prewarmServerOrigin(rawUrl) {
+ try {
+ if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
+ const org = new URL(rawUrl).origin;
+ if (!org || __htvPreconnectedOrigins.has(org)) return;
+ __htvPreconnectedOrigins.add(org);
+ const l1 = document.createElement("link");
+ l1.rel = "preconnect"; l1.href = org; l1.crossOrigin = "anonymous";
+ document.head.appendChild(l1);
+ } catch {}
+}
+
+let __htvHlsPromise = null;
+function ensureHlsJsLoaded() {
+ if (window.Hls) return Promise.resolve(window.Hls);
+ if (__htvHlsPromise) return __htvHlsPromise;
+ __htvHlsPromise = new Promise(resolve => {
+ const s = document.createElement("script");
+ s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js";
+ s.async = true;
+ s.onload = () => resolve(window.Hls || null);
+ s.onerror = () => { __htvHlsPromise = null; resolve(null); };
+ document.head.appendChild(s);
+ });
+ return __htvHlsPromise;
+}
+
+function getHlsConfigForNetwork(isLive) {
+ const slow = isSlow3gNetwork();
+ if (isLive) {
+ return slow
+ ? { enableWorker: true, lowLatencyMode: false, startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 10, maxMaxBufferLength: 20, manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 12000, fragLoadingMaxRetry: 3 }
+ : { enableWorker: true, lowLatencyMode: true, capLevelToPlayerSize: true };
+ }
+ return slow
+ ? { enableWorker: true, lowLatencyMode: false, startFragPrefetch: true, startLevel: 0, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 350000, maxBufferLength: 10, maxMaxBufferLength: 20, maxBufferHole: 0.6, manifestLoadingTimeOut: 9000, manifestLoadingMaxRetry: 2, levelLoadingTimeOut: 9000, levelLoadingMaxRetry: 2, fragLoadingTimeOut: 14000, fragLoadingMaxRetry: 3 }
+ : { enableWorker: true, lowLatencyMode: false, startFragPrefetch: true, startLevel: -1, capLevelToPlayerSize: true, maxBufferLength: 14, maxMaxBufferLength: 28, maxBufferHole: 0.5, manifestLoadingTimeOut: 5500, manifestLoadingMaxRetry: 2, levelLoadingTimeOut: 5500, levelLoadingMaxRetry: 2, fragLoadingTimeOut: 9000, fragLoadingMaxRetry: 2 };
+}
+
+function buildVidBoltCleanBareUrl(t, id, s, e, anilistId, malId, resumeSec, forceMuted) {
+ let base = "";
+ if (malId || t === "mal") base = `${VIDBOLT_ORIGIN}/anime/mal/${malId || id}/${Math.max(1, e || 1)}`;
+ else if (anilistId || t === "anilist") base = `${VIDBOLT_ORIGIN}/anime/${anilistId || id}/${Math.max(1, e || 1)}`;
+ else if (t === "tv") base = `${VIDBOLT_ORIGIN}/tv/${id}/${Math.max(1, s || 1)}/${Math.max(1, e || 1)}`;
+ else base = `${VIDBOLT_ORIGIN}/movie/${id}`;
+ const p = new URLSearchParams();
+ p.set("theme", "FF2D55");
+ p.set("autoPlay", "true");
+ p.set("poster", "true");
+ if (forceMuted) p.set("muted", "true");
+ if (typeof DEVICE !== "undefined" && (DEVICE.isIOS || DEVICE.isAndroid)) p.set("mobileSheets", "true");
+ if (resumeSec && resumeSec > 10) p.set("startAt", String(Math.floor(resumeSec)));
+ return `${base}?${p.toString()}`;
+}
+
 function buildVidBoltUrl(t, id, s, e, title, anilistId, malId, resumeSec, forceMuted) {
  let base = "";
  if (malId || t === "mal") {
@@ -4056,19 +4179,22 @@ function buildVidBoltUrl(t, id, s, e, title, anilistId, malId, resumeSec, forceM
  }
  const params = new URLSearchParams();
  params.set("theme", "FF2D55");
- // v11.0 Fast Start: Always autoPlay=true (WITHOUT forced muted=true) so VidBolt resolves & buffers stream immediately!
+ // v11.7 VidBolt Black-Screen Fix: ALWAYS include poster=true & mobileSheets on iOS/Android, NEVER hide UI with title=false on iOS!
  params.set("autoPlay", "true");
+ params.set("poster", "true");
  if (hpPreferredAudioLang) {
  const _iso = hpLangToIso(hpPreferredAudioLang);
  params.set("audio", hpPreferredAudioLang);
  params.set("dub", hpPreferredAudioLang);
  if (_iso) params.set("lang", _iso);
  }
+ if (typeof DEVICE === "undefined" || !DEVICE.isIOS) {
  params.set("title", "false");
+ }
  if (forceMuted) params.set("muted", "true");
- if (typeof DEVICE !== "undefined" && DEVICE.isAndroid) {
+ if (typeof DEVICE !== "undefined" && (DEVICE.isAndroid || DEVICE.isIOS)) {
  params.set("mobileSheets", "true");
- params.set("landscape", "true");
+ if (DEVICE.isAndroid) params.set("landscape", "true");
  }
  if (resumeSec && resumeSec > 10) {
  params.set("startAt", String(Math.floor(resumeSec)));
@@ -4498,8 +4624,11 @@ function toJioSafeImgUrl(rawUrl) {
  if (window.__htvJioImgProxy) {
  const m = s.match(/image\.tmdb\.org\/t\/p(\/[^?#]+)/);
  if (m) {
- // Zero-quota global WebP image proxy (works on Jio, Airtel & Vi with 0 Cloudflare Worker requests!)
- return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p" + m[1])}&output=webp&q=82`;
+ const pathPart = m[1];
+ const slow = (typeof isSlow3gNetwork === "function" && isSlow3gNetwork());
+ const isBackdrop = pathPart.startsWith("/w780") || pathPart.startsWith("/original");
+ const qParam = slow ? (isBackdrop ? "&w=540&q=66" : "&w=220&q=62") : (isBackdrop ? "&q=76" : "&q=74");
+ return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p" + pathPart)}&output=webp${qParam}`;
  }
  }
  return s;
@@ -4994,14 +5123,11 @@ function buildFinalPlayerUrl(rawUrl, srvObj) {
 
 const STRICT_ZERO_POPUP_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock";
 
-function recreatePlayerIframe(useSandbox, srvObj) {
+function recreatePlayerIframe(useSandbox, srvObj, refPolicyOverride) {
  const stage = document.getElementById("playerStage");
  const existing = document.getElementById("playerIframe");
  const vid = document.getElementById("playerVideo");
  if (!stage) return existing;
- // v10.8 ZERO-GHOST & ZERO-LEAK SWAP:
- // 1) Navigate old iframe to about:blank FIRST so WebKit/Chromium immediately aborts old HLS fetches & releases GPU video decoder!
- // 2) Remove old node & mount a clean fresh <iframe> at opacity:1 so previous server (e.g. VidRift) can NEVER ghost onto BingeAPI!
  if (existing) {
  existing.onload = null;
  existing.onerror = null;
@@ -5010,14 +5136,14 @@ function recreatePlayerIframe(useSandbox, srvObj) {
  }
  const ifr = document.createElement("iframe");
  ifr.id = "playerIframe";
- ifr.style.cssText = "width:100%;height:100%;border:0;display:block;background:#000;opacity:1;visibility:visible;";
+ ifr.style.cssText = "width:100%;height:100%;border:0;display:block;background:transparent;opacity:1;visibility:visible;transform:translateZ(0);-webkit-transform:translateZ(0);";
  ifr.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture; accelerometer; gyroscope; clipboard-write; web-share");
  ifr.setAttribute("allowfullscreen", "");
  ifr.setAttribute("webkitallowfullscreen", "");
  ifr.setAttribute("mozallowfullscreen", "");
  ifr.setAttribute("loading", "eager");
  ifr.setAttribute("fetchpriority", "high");
- ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+ ifr.setAttribute("referrerpolicy", refPolicyOverride || "strict-origin-when-cross-origin");
  if (vid && vid.parentNode === stage) stage.insertBefore(ifr, vid);
  else stage.appendChild(ifr);
  return ifr;
@@ -8119,7 +8245,7 @@ function __applyHomeHeroList(list) {
 
 async function initHome() {
  renderOttRails();
- fetchOfficialOttLogos();
+ setTimeout(fetchOfficialOttLogos, isSlow3gNetwork() ? 1800 : 250);
  renderContinueWatching();
  renderHomeWatchlist();
 
@@ -8162,7 +8288,7 @@ async function initHome() {
 
  let heroLoaded = false;
 
- const jobs = [
+ const tier1 = [
  tmdbGet("/trending/all/day?language=en-US").then(tr => {
  const list = (tr.results || []).filter(x => (x.media_type === "movie" || x.media_type === "tv") && x.backdrop_path).slice(0, 6).map(x => normTmdbItem(x));
  if (list.length) {
@@ -8175,13 +8301,16 @@ async function initHome() {
  const list = (d.results || []).map(x => normTmdbItem(x, "movie"));
  if (list.length) { freshPack.inMov = list; renderPosterRail("railIndiaMovies", list); }
  }),
- tmdbGet("/discover/tv?with_origin_country=IN&sort_by=popularity.desc&language=en-US").then(d => {
- const list = (d.results || []).map(x => normTmdbItem(x, "tv"));
- if (list.length) { freshPack.inTv = list; renderPosterRail("railIndiaTv", list); }
- }),
  tmdbGet("/movie/popular?language=en-US").then(d => {
  const list = (d.results || []).map(x => normTmdbItem(x, "movie"));
  if (list.length) { freshPack.glMov = list; renderPosterRail("railGlobalMovies", list); }
+ })
+ ];
+
+ const runTier2 = () => Promise.allSettled([
+ tmdbGet("/discover/tv?with_origin_country=IN&sort_by=popularity.desc&language=en-US").then(d => {
+ const list = (d.results || []).map(x => normTmdbItem(x, "tv"));
+ if (list.length) { freshPack.inTv = list; renderPosterRail("railIndiaTv", list); }
  }),
  tmdbGet("/tv/popular?language=en-US").then(d => {
  const list = (d.results || []).map(x => normTmdbItem(x, "tv"));
@@ -8191,9 +8320,17 @@ async function initHome() {
  const list = (d.results || []).map(x => normTmdbItem(x, "tv"));
  if (list.length) { freshPack.anime = list; renderPosterRail("railAnime", list); }
  })
- ];
+ ]);
 
- const results = await Promise.allSettled(jobs);
+ let results;
+ if (isSlow3gNetwork()) {
+ const r1 = await Promise.allSettled(tier1);
+ const r2 = await runTier2();
+ results = r1.concat(r2);
+ } else {
+ const [r1, r2] = await Promise.all([Promise.allSettled(tier1), runTier2()]);
+ results = r1.concat(r2);
+ }
  const anyOk = results.some(r => r.status === "fulfilled");
 
  if (!heroLoaded && !hasCachedHero) {
@@ -8793,6 +8930,10 @@ async function openTitleDetail(baseItem) {
  lockBodyScroll();
  document.getElementById("detailModal").classList.add("open");
  document.getElementById("detailSheet").scrollTop = 0;
+ prewarmServerOrigin("https://bingeapi.st");
+ prewarmServerOrigin("https://embed.vidrift.net");
+ prewarmServerOrigin("https://vidbolt.pro");
+ prewarmServerOrigin("https://vidlink.pro");
 
  try {
  const kind = baseItem.mediaType === "tv" ? "tv" : "movie";
@@ -9506,7 +9647,7 @@ window.addEventListener("message", ev => {
  if (_curSrvForMsg && _curSrvForMsg.id === "vidbolt" && (ev.origin === VIDBOLT_ORIGIN || (ev.origin === location.origin && /^(ready|play|pause|durationchange|timeupdate|ended|mobile-panel)$/.test(String(payload.type || ""))))) {
  switch (payload.type) {
  case "ready":
- document.getElementById("playerLoader")?.classList.remove("show");
+ markServerAlive();
  if (hpPreloadActive && !hpPreloadPausedAtOne) {
  sendToVidBolt("mute");
  sendToVidBolt("setMuted", { muted: true });
@@ -9767,47 +9908,127 @@ function clearBlackScreenWatchdog() {
  }
 }
 
+let hpVidBoltRescueTimer = null;
+let hpVidBoltRetryTimer = null;
+
+function hideBlackScreenRescueBar() {
+ document.getElementById("hpBlackRescueBar")?.classList.remove("show");
+}
+
+function showBlackScreenRescueBar(srvName) {
+ const bar = document.getElementById("hpBlackRescueBar");
+ const txt = document.getElementById("hpBlackRescueTxt");
+ if (txt) txt.textContent = `${srvName || "VidBolt"} black screen / slow?`;
+ if (bar) bar.classList.add("show");
+}
+
+function retryCurrentVidBoltClean() {
+ if (!currentPlay || currentPlay.mode !== "tmdb") return;
+ hideBlackScreenRescueBar();
+ const list = getActiveServers();
+ const vbSrv = list.find(s => s.id === "vidbolt") || list[currentPlay.serverIdx];
+ if (!vbSrv) return;
+ const resumeSec = getSavedResumeSeconds(currentPlay.tmdbId, currentPlay.mediaType, currentPlay.season, currentPlay.episode);
+ const cleanUrl = buildVidBoltCleanBareUrl(currentPlay.mediaType, currentPlay.tmdbId, currentPlay.season, currentPlay.episode, currentPlay.anilistId, currentPlay.malId, resumeSec, DEVICE.isIOS);
+ showIframeUrl(cleanUrl, "VidBolt", vbSrv, { isCleanRetry: true, refPolicy: "no-referrer" });
+ toast("Retrying VidBolt in clean fast mode...");
+}
+
+function rescueSwitchServerPreservingLang(targetServerId) {
+ if (!currentPlay || currentPlay.mode !== "tmdb") return;
+ hideBlackScreenRescueBar();
+ const lockedL = hpLockedDubLang || hpPreferredAudioLang || "";
+ if (lockedL && window.HTV_AI_LANG && typeof window.HTV_AI_LANG.playServerInLanguage === "function") {
+ window.HTV_AI_LANG.playServerInLanguage(targetServerId, lockedL, {});
+ return;
+ }
+ const list = getActiveServers();
+ const idx = list.findIndex(s => s.id === targetServerId);
+ if (idx >= 0) {
+ currentPlay.serverIdx = idx;
+ saveActivePlayerSession(currentPlay);
+ renderServerPills();
+ loadSelectedServer();
+ toast(`Switched to ${list[idx].name}!`);
+ }
+}
+
+function clearVidBoltRescueTimers() {
+ if (hpVidBoltRetryTimer) { clearTimeout(hpVidBoltRetryTimer); hpVidBoltRetryTimer = null; }
+ if (hpVidBoltRescueTimer) { clearTimeout(hpVidBoltRescueTimer); hpVidBoltRescueTimer = null; }
+}
+
 function markServerAlive() {
  hpServerResponded = true;
  clearBlackScreenWatchdog();
+ clearVidBoltRescueTimers();
+ hideBlackScreenRescueBar();
  document.getElementById("playerLoader")?.classList.remove("show");
 }
 
-function armBlackScreenWatchdog(srvObj, myLoadTok) {
- // v11.0 ZERO AUTO-SWITCH GUARANTEE:
- // NEVER auto-switch away from BingeAPI, VidBolt, VidLink, VidRift, or any server!
- // Keep spinner visible until ifr.onload fires (capped at 5.5s so VidBolt/BingeAPI never look like a dead black box!).
+function armBlackScreenWatchdog(srvObj, myLoadTok, opts) {
  clearBlackScreenWatchdog();
+ clearVidBoltRescueTimers();
+ hideBlackScreenRescueBar();
  hpServerResponded = false;
  hpIframeOnloadFired = false;
  if (!srvObj) return;
+ const slow = isSlow3gNetwork();
+ // Fast spinner cap (2.8s on 4G/5G, 3.8s on 3G) so player UI is visible immediately!
  hpBlackWatchdog = setTimeout(() => {
  if (myLoadTok !== hpIframeLoadToken) return;
  document.getElementById("playerLoader")?.classList.remove("show");
- }, 5500);
+ }, slow ? 3800 : 2800);
+
+ // VidBolt 3-Stage Black-Screen Self-Healing Engine (NEVER interrupts when VidBolt plays normally!)
+ if (srvObj.id === "vidbolt" && !hpPreloadActive && currentPlay && currentPlay.mode === "tmdb") {
+ const isAlreadyRetry = Boolean(opts && opts.isCleanRetry);
+ if (!isAlreadyRetry) {
+ hpVidBoltRetryTimer = setTimeout(() => {
+ if (myLoadTok !== hpIframeLoadToken || hpServerResponded) return;
+ if (!hpIsIframeMode || !hpActiveIframeSrv || hpActiveIframeSrv.id !== "vidbolt") return;
+ const resumeSec = getSavedResumeSeconds(currentPlay.tmdbId, currentPlay.mediaType, currentPlay.season, currentPlay.episode);
+ const cleanUrl = buildVidBoltCleanBareUrl(currentPlay.mediaType, currentPlay.tmdbId, currentPlay.season, currentPlay.episode, currentPlay.anilistId, currentPlay.malId, resumeSec, DEVICE.isIOS);
+ showIframeUrl(cleanUrl, "VidBolt", srvObj, { isCleanRetry: true, refPolicy: "no-referrer" });
+ }, slow ? 5500 : 4200);
+ } else {
+ hpVidBoltRescueTimer = setTimeout(() => {
+ if (myLoadTok !== hpIframeLoadToken || hpServerResponded) return;
+ if (!hpIsIframeMode || !hpActiveIframeSrv || hpActiveIframeSrv.id !== "vidbolt") return;
+ showBlackScreenRescueBar("VidBolt");
+ }, slow ? 7500 : 5200);
+ }
+ }
 }
 
-function showIframeUrl(url, srvName, srvObj) {
+function showIframeUrl(url, srvName, srvObj, opts) {
  stopNativeVideo();
  clearBlackScreenWatchdog();
+ clearVidBoltRescueTimers();
+ hideBlackScreenRescueBar();
+ prewarmServerOrigin(url);
  const myLoadTok = ++hpIframeLoadToken;
  const useSandbox = applyAdShieldToIframe(srvObj || null);
  const vid = document.getElementById("playerVideo");
  const ldr = document.getElementById("playerLoader");
+ const stage = document.getElementById("playerStage");
+ if (stage && currentPlay && (currentPlay.backdrop || currentPlay.poster)) {
+ const bgArt = toJioSafeImgUrl(currentPlay.backdrop || currentPlay.poster);
+ stage.style.backgroundImage = `linear-gradient(rgba(10,8,16,0.68), rgba(10,8,16,0.84)), url("${bgArt.replace(/"/g, '%22')}")`;
+ }
  vid.style.display = "none";
- const ifr = recreatePlayerIframe(useSandbox, srvObj || null);
+ const refPol = (opts && opts.refPolicy) || "strict-origin-when-cross-origin";
+ const ifr = recreatePlayerIframe(useSandbox, srvObj || null, refPol);
  ifr.style.display = "block";
  ifr.style.opacity = "1";
  setHpIframeMode(true, srvObj || { id: "embed", name: srvName });
  renderAiZoneShields(srvObj || null);
  hpSyncMuteUi(Boolean(hpPreloadActive));
- document.getElementById("playerLoaderTxt").textContent = `Connecting ${srvName}...`;
+ document.getElementById("playerLoaderTxt").textContent = (opts && opts.isCleanRetry) ? `Fixing ${srvName}...` : `Connecting ${srvName}...`;
  ldr.classList.add("show");
 
- // Arm fast 1.8s spinner cap BEFORE setting ifr.src so fast onload is never overwritten!
- armBlackScreenWatchdog(srvObj, myLoadTok);
+ armBlackScreenWatchdog(srvObj, myLoadTok, opts);
 
- // v10.8: Fresh zero-ghost iframe + instant onload reveal + BigBang -> Atlas lane rescue!
  ifr.onload = () => {
  if (myLoadTok !== hpIframeLoadToken) return;
  if (!ifr.src || ifr.src === "about:blank") return;
@@ -9826,7 +10047,6 @@ function showIframeUrl(url, srvName, srvObj) {
  clearTimeout(hpPreloadTimer);
  hpPreloadTimer = setTimeout(() => triggerPreloadAutoPause(1), 2400);
  } else if (DEVICE.isIOS) {
- // BigBang 1 Stall Rescue: if VidRift has 0 progress after 8.5s on iOS, switch VidRift internal lane -> Atlas (unmuted!)
  __htvVidRiftIosWatchdog = setTimeout(() => {
  if (myLoadTok !== hpIframeLoadToken) return;
  if (!hpIsIframeMode || !hpActiveIframeSrv || hpActiveIframeSrv.id !== "vidrift") return;
@@ -9843,7 +10063,16 @@ function showIframeUrl(url, srvName, srvObj) {
  sendToVidBolt("play");
  clearTimeout(hpPreloadTimer);
  hpPreloadTimer = setTimeout(() => triggerPreloadAutoPause(1), 2200);
- } else if (!DEVICE.isIOS) {
+ } else if (DEVICE.isIOS) {
+ // iOS VidBolt Black-Screen Wake-Up: nudge VidBolt cleanly after onload!
+ sendToVidBolt("play");
+ setTimeout(() => {
+ if (myLoadTok !== hpIframeLoadToken || hpServerResponded) return;
+ sendToVidBolt("mute");
+ sendToVidBolt("setMuted", { muted: true });
+ sendToVidBolt("play");
+ }, 1300);
+ } else {
  sendToVidBolt("play");
  sendToVidBolt("unmute");
  sendToVidBolt("setMuted", { muted: false });
@@ -10141,11 +10370,14 @@ function playDirectStreamChoice(srvName, idx) {
  vid.play().catch(() => {});
  }
  });
- } else if (window.Hls && Hls.isSupported()) {
- hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false, startFragPrefetch: true, startLevel: -1, capLevelToPlayerSize: true, maxBufferLength: 15, maxMaxBufferLength: 30, maxBufferHole: 0.5, manifestLoadingTimeOut: 4500, manifestLoadingMaxRetry: 1, levelLoadingTimeOut: 4500, levelLoadingMaxRetry: 1, fragLoadingTimeOut: 8000, fragLoadingMaxRetry: 2 });
+ } else {
+ ensureHlsJsLoaded().then(HlsLib => {
+ if (myToken !== directPlayToken) return;
+ if (HlsLib && HlsLib.isSupported()) {
+ hlsInstance = new HlsLib(getHlsConfigForNetwork(false));
  hlsInstance.loadSource(playUrl);
  hlsInstance.attachMedia(vid);
- hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+ hlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => {
  if (myToken !== directPlayToken) return;
  if (s._forcedAudio && hlsInstance.audioTracks && hlsInstance.audioTracks.length > 1) {
  const wantIdx = hlsInstance.audioTracks.findIndex(t => hpLangMatches(t.name + " " + t.lang, s._forcedAudio));
@@ -10155,23 +10387,25 @@ function playDirectStreamChoice(srvName, idx) {
  renderDeepAnalyzerBar();
  vid.play().catch(() => {});
  });
- hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+ hlsInstance.on(HlsLib.Events.AUDIO_TRACKS_UPDATED, () => {
  if (myToken !== directPlayToken) return;
  hpSyncActiveAudioFromPlayer();
  renderDeepAnalyzerBar();
  });
- hlsInstance.on(Hls.Events.AUDIO_TRACK_SWITCHED, () => {
+ hlsInstance.on(HlsLib.Events.AUDIO_TRACK_SWITCHED, () => {
  if (myToken !== directPlayToken) return;
  hpSyncActiveAudioFromPlayer();
  renderDeepAnalyzerBar();
  });
- hlsInstance.on(Hls.Events.ERROR, (_, d) => {
+ hlsInstance.on(HlsLib.Events.ERROR, (_, d) => {
  if (myToken !== directPlayToken) return;
  if (d.fatal) tryNextOrToast();
  });
  } else {
  vid.src = playUrl;
  vid.play().catch(() => {});
+ }
+ });
  }
  } else {
  vid.src = playUrl;
@@ -12303,7 +12537,7 @@ function toggleHpMenu(kind) {
  } else {
  html += `<div style="padding:8px;font-size:11.5px;color:var(--muted);">${esc(hpGetOriginalTitleLangLabel())} Audio Active</div>`;
  }
- html += `<button class="hp-menu-opt" style="margin-top:6px;background:rgba(14,165,233,0.18);color:#7dd3fc;" onclick="closeHpMenu();openAiLanguageHub('lang')"><span>&#9889; AI Scan All Servers</span>&#8594;</button>`;
+ html += `<button class="hp-menu-opt" style="margin-top:6px;background:rgba(14,165,233,0.18);color:#7dd3fc;" onclick="closeHpMenu();openAiLanguageHub('lang')"><span>&#9889; Choose Language</span>&#8594;</button>`;
  } else if (kind === "quality") {
  html = '<div class="hp-menu-title">Video Quality</div>';
  if (hpIframeOptions.quality.length) {
@@ -12673,7 +12907,7 @@ async function loadDirectApiServer(srv) {
 
  const backendJob = vb ? (async () => {
  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
- const tid = setTimeout(() => { try { ctrl && ctrl.abort(); } catch {} }, 2800);
+ const tid = setTimeout(() => { try { ctrl && ctrl.abort(); } catch {} }, isSlow3gNetwork() ? 5500 : 3200);
  try {
  const q = new URLSearchParams({
  provider: prov,
@@ -12783,15 +13017,20 @@ function playSniffedNativeHls(isAuto) {
  if (vid.canPlayType("application/vnd.apple.mpegurl")) {
  vid.src = proxiedUrl;
  vid.play().catch(() => {});
- } else if (window.Hls && Hls.isSupported()) {
- hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false });
+ } else {
+ ensureHlsJsLoaded().then(HlsLib => {
+ if (!currentPlay || !currentPlay._nativePlaying) return;
+ if (HlsLib && HlsLib.isSupported()) {
+ hlsInstance = new HlsLib(getHlsConfigForNetwork(false));
  hlsInstance.loadSource(proxiedUrl);
  hlsInstance.attachMedia(vid);
- hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => vid.play().catch(() => {}));
- hlsInstance.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fallbackToEmbed(); });
+ hlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => vid.play().catch(() => {}));
+ hlsInstance.on(HlsLib.Events.ERROR, (_, d) => { if (d.fatal) fallbackToEmbed(); });
  } else {
  vid.src = proxiedUrl;
  vid.play().catch(() => {});
+ }
+ });
  }
  vid.onplaying = () => {
  if (ldr) ldr.classList.remove("show");
@@ -12820,12 +13059,16 @@ function playNativeHlsOrVideo(url) {
  ldr.classList.add("show");
  document.getElementById("playerLoaderTxt").textContent = "Buffering Live Stream...";
  if (vid.canPlayType("application/vnd.apple.mpegurl")) { vid.src = url; vid.play().catch(() => {}); }
- else if (window.Hls && Hls.isSupported() && /\.m3u8|m3u8/i.test(url)) {
- hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+ else if (/\.m3u8|m3u8/i.test(url)) {
+ ensureHlsJsLoaded().then(HlsLib => {
+ if (HlsLib && HlsLib.isSupported()) {
+ hlsInstance = new HlsLib(getHlsConfigForNetwork(true));
  hlsInstance.loadSource(url);
  hlsInstance.attachMedia(vid);
- hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => vid.play().catch(() => {}));
- hlsInstance.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) toast("Channel offline — try another channel"); });
+ hlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => vid.play().catch(() => {}));
+ hlsInstance.on(HlsLib.Events.ERROR, (_, d) => { if (d.fatal) toast("Channel offline — try another channel"); });
+ } else { vid.src = url; vid.play().catch(() => {}); }
+ });
  } else { vid.src = url; vid.play().catch(() => {}); }
  vid.onplaying = () => ldr.classList.remove("show");
  vid.onerror = () => { ldr.classList.remove("show"); toast("Stream unavailable right now"); };
@@ -12913,6 +13156,8 @@ function closePlayer(forceClose) {
  exitPlayerFullscreen();
  stopAmbientEngine();
  clearBlackScreenWatchdog();
+ clearVidBoltRescueTimers();
+ hideBlackScreenRescueBar();
  clearAiZoneShieldLayer();
  hpPreloadActive = false;
  hpPreloadPausedAtOne = false;
@@ -13491,13 +13736,14 @@ function closeInstallModal() { document.getElementById("installModal").classList
 
  window.__htvDeferredHomeBoot = Boolean(recoveredOverlay);
  if (!recoveredOverlay) {
- mountAllAdBanners();
  initHome();
  syncFirebaseAll();
- pollBroadcasts();
- startFirebaseRealtimeStreams();
  updateIosNotifPromptBar();
- pingFirebaseAnalytics(true);
+ const _slow3g = isSlow3gNetwork();
+ setTimeout(() => { if (!anyModalOpen()) mountAllAdBanners(); }, _slow3g ? 350 : 50);
+ setTimeout(() => { if (!anyModalOpen()) pollBroadcasts(); }, _slow3g ? 1600 : 400);
+ setTimeout(() => { if (!anyModalOpen()) startFirebaseRealtimeStreams(); }, _slow3g ? 2400 : 700);
+ setTimeout(() => { pingFirebaseAnalytics(true); }, _slow3g ? 3000 : 900);
  }
 
  // Deep Zero-False-Positive Private DNS / AdGuard Guard (waits 4.5s for LTE/iOS sockets to settle; never hammers mid-video!)
@@ -14877,7 +15123,7 @@ function closeInstallModal() { document.getElementById("installModal").classList
    if (strip) strip.classList.add("show");
    if (stripTxt) stripTxt.textContent = `🔒 Locked: ${activeLock.lang} on ${activeLock.serverName}`;
   } else {
-   if (txt) txt.textContent = "Language AI";
+   if (txt) txt.textContent = "Choose Language";
    if (lb) lb.style.display = "none";
    if (strip) strip.classList.remove("show");
   }
@@ -15223,7 +15469,7 @@ function closeInstallModal() { document.getElementById("installModal").classList
    }).join("");
 
    dubRow.innerHTML =
-    `<button class="ai-lang-quick-btn" onclick="openAiLanguageHub('lang')">&#9889; AI Languages (${langs.length})</button>` +
+    `<button class="ai-lang-quick-btn" onclick="openAiLanguageHub('lang')">&#9889; Choose Language (${langs.length})</button>` +
     chipsHtml +
     (state.scanRunning ? `<span style="font-size:9.5px;font-weight:800;color:var(--blue);">Checking ${state.scanDone}/${state.scanTotal}...</span>` : "");
   } else {
@@ -15236,7 +15482,7 @@ function closeInstallModal() { document.getElementById("installModal").classList
     return `<button class="lang-chip ${isLocked ? "on" : ""}" onclick="htvAiPlayEncoded('${encodeURIComponent(curSrv.id)}','${encodeURIComponent(lang)}','','')">${ico} ${esc(lang)} <small style="opacity:0.78;font-size:9px;">· ${esc(curSrv.name)}</small></button>`;
    }).join("");
    dubRow.innerHTML =
-    `<button class="ai-lang-quick-btn" onclick="openAiLanguageHub('lang')">&#9889; AI Scan All</button>` +
+    `<button class="ai-lang-quick-btn" onclick="openAiLanguageHub('lang')">&#9889; Choose Language</button>` +
     chipsHtml;
   }
   updateActionPillLabel();
@@ -15563,7 +15809,7 @@ function closeInstallModal() { document.getElementById("installModal").classList
   if (sh) sh.scrollTop = 0;
   updateAdaptivePrefUI();
   if (currentPlay && currentPlay.mode === "tmdb") {
-   document.getElementById("ailHeadTitle").textContent = "AI Language · " + (currentPlay.title || "Scanner");
+   document.getElementById("ailHeadTitle").textContent = "Choose Language · " + (currentPlay.title || "Scanner");
    scanCurrentMovie(false);
   }
   renderAiModalBody();
